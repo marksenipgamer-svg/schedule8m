@@ -1,0 +1,6 @@
+{
+  "name": "Расписание 8м",
+  "description": "Лёгкое тёмное приложение-напоминание расписания 8м с виджетом, постоянным уведомлением по будням и режимом отдых.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

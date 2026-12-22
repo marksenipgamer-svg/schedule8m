@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#07090F">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Расписание 8м"
+            android:textColor="#EDF1F7"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <!-- Glass status card -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_widget_glass"
+            android:orientation="vertical"
+            android:padding="20dp">
+
+            <TextView
+                android:id="@+id/txt_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="08:30 · пауза"
+                android:textColor="#9AA5B8"
+                android:textSize="13sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="bottom"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/txt_subject"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="отдых"
+                    android:textColor="#EDF1F7"
+                    android:textSize="28sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/txt_room"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:text="каб. 310"
+                    android:textColor="#7AA7FF"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/txt_next"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="Пн–Ср, Пт: 08:00–15:30 · Чт: 08:00–16:20 (РМГ)"
+                android:textColor="#9AA5B8"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <!-- Subgroup selector -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Подгруппа"
+            android:textColor="#EDF1F7"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btn_sub_both"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_btn_accent"
+                android:text="Обе"
+                android:textAllCaps="false"
+                android:textColor="#EDF1F7"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btn_sub_1"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_btn_glass"
+                android:text="1 подгр."
+                android:textAllCaps="false"
+                android:textColor="#EDF1F7"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btn_sub_2"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_btn_glass"
+                android:text="2 подгр."
+                android:textAllCaps="false"
+                android:textColor="#EDF1F7"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <Switch
+            android:id="@+id/switch_rmg"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="16dp"
+            android:text="Четверг: 8-й урок РМГ (до 16:20)"
+            android:textColor="#EDF1F7"
+            android:textSize="14sp" />
+
+        <!-- HyperOS permissions -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Настройка HyperOS 4 (REDMI Turbo 4 Pro)"
+            android:textColor="#EDF1F7"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Выдай разрешения ниже, чтобы виджет и уведомление обновлялись раз в минуту без нагрева. Ночью и в выходные всё спит."
+            android:textColor="#9AA5B8"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btn_perm_notif"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_btn_glass"
+            android:text="1. Разрешить уведомления"
+            android:textAllCaps="false"
+            android:textColor="#EDF1F7" />
+
+        <Button
+            android:id="@+id/btn_perm_exact"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_btn_glass"
+            android:text="2. Точные будильники (1 раз/мин)"
+            android:textAllCaps="false"
+            android:textColor="#EDF1F7" />
+
+        <Button
+            android:id="@+id/btn_perm_battery"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_btn_glass"
+            android:text="3. АКБ: Без ограничений"
+            android:textAllCaps="false"
+            android:textColor="#EDF1F7" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Также включи «Автозапуск» в приложении Безопасность и добавь виджет «Уроки 8м» на рабочий стол."
+            android:textColor="#7E8AA0"
+            android:textSize="12sp" />
+    </LinearLayout>
+</ScrollView>
