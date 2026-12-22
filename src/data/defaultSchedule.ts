@@ -29,6 +29,14 @@ export const DEFAULT_SCHEDULE: Record<DayNumber, LessonSlot[]> = {
     { index: 5, subject: 'Алгебра', teacher: 'Алфимова А.С.', room: '310' },
     { index: 6, subject: 'Физика', teacher: 'Михайлова Ю.С.', room: '310' },
     { index: 7, subject: 'Рус. яз.', teacher: 'Хоминская М.Г.', room: '310' },
+    {
+      index: 9,
+      subject: 'Доп. матем',
+      teacher: '',
+      room: '',
+      start: '17:45',
+      end: '19:05',
+    },
   ],
   2: [
     { index: 1, subject: 'Рус. яз.', teacher: 'Хоминская М.Г.', room: '310' },
@@ -74,6 +82,14 @@ export const DEFAULT_SCHEDULE: Record<DayNumber, LessonSlot[]> = {
       },
     },
     { index: 7, subject: 'Физ ВД', teacher: 'Михайлова Ю.С.', room: '310' },
+    {
+      index: 9,
+      subject: 'Доп. матем',
+      teacher: '',
+      room: '',
+      start: '17:45',
+      end: '18:30',
+    },
   ],
   4: [
     {

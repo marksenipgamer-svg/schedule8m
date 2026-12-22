@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -25,7 +26,7 @@ object NotificationHelper {
                 "Текущий урок (8м)",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Тихое постоянное уведомление по будням 08:00–15:30 (Чт до 16:20)"
+                description = "Прозрачное уведомление во время уроков и доп. матем"
                 setShowBadge(false)
                 enableVibration(false)
                 enableLights(false)
@@ -37,6 +38,13 @@ object NotificationHelper {
 
     fun showOrUpdate(context: Context, snapshot: ScheduleSnapshot) {
         ensureChannel(context)
+        val manager = NotificationManagerCompat.from(context)
+
+        if (!snapshot.hasNotification) {
+            manager.cancel(NOTIFICATION_ID)
+            return
+        }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ContextCompat.checkSelfPermission(
                 context,
@@ -52,19 +60,26 @@ object NotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val customView = RemoteViews(context.packageName, R.layout.notif_schedule).apply {
+            setTextViewText(R.id.notif_title, snapshot.notifTitle)
+            setTextViewText(R.id.notif_body, snapshot.notifBody)
+            setTextViewText(R.id.notif_time, snapshot.timeText)
+        }
+
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notif_clock)
             .setContentTitle(snapshot.notifTitle)
             .setContentText(snapshot.notifBody)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(snapshot.notifBody))
+            .setCustomContentView(customView)
+            .setCustomBigContentView(customView)
             .setContentIntent(openApp)
-            .setOngoing(!snapshot.isRest)
+            .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .build()
 
-        NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
+        manager.notify(NOTIFICATION_ID, notification)
     }
 }

@@ -46,7 +46,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.widget_subject, snapshot.headline)
             views.setTextViewText(R.id.widget_next, snapshot.nextLine)
 
-            if (snapshot.isRest || snapshot.room.isEmpty()) {
+            if (snapshot.isPaused || snapshot.room.isEmpty()) {
                 views.setViewVisibility(R.id.widget_room_block, View.GONE)
             } else {
                 views.setViewVisibility(R.id.widget_room_block, View.VISIBLE)

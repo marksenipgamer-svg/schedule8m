@@ -10,14 +10,32 @@
         android:orientation="vertical"
         android:padding="20dp">
 
-        <TextView
-            android:layout_width="wrap_content"
+        <!-- Header row with gear icon -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="Расписание 8м"
-            android:textColor="#EDF1F7"
-            android:textSize="22sp"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Расписание 8м"
+                android:textColor="#EDF1F7"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <ImageButton
+                android:id="@+id/btn_settings"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_btn_glass"
+                android:contentDescription="Настройки"
+                android:padding="10dp"
+                android:src="@drawable/ic_settings_gear" />
+        </LinearLayout>
 
         <!-- Glass status card -->
         <LinearLayout
@@ -32,7 +50,7 @@
                 android:id="@+id/txt_status"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="08:30 · пауза"
+                android:text="08:30 · 8м"
                 android:textColor="#9AA5B8"
                 android:textSize="13sp" />
 
@@ -69,7 +87,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:text="Пн–Ср, Пт: 08:00–15:30 · Чт: 08:00–16:20 (РМГ)"
+                android:text="Пн/Ср: доп. матем 17:45 (пуш в 17:30)"
                 android:textColor="#9AA5B8"
                 android:textSize="13sp" />
         </LinearLayout>
@@ -98,7 +116,7 @@
                 android:background="@drawable/bg_btn_accent"
                 android:text="Обе"
                 android:textAllCaps="false"
-                android:textColor="#EDF1F7"
+                android:textColor="#07090F"
                 android:textSize="13sp" />
 
             <Button
@@ -135,60 +153,32 @@
             android:textColor="#EDF1F7"
             android:textSize="14sp" />
 
-        <!-- HyperOS permissions -->
+        <!-- Tappable schedule photo (opens fullscreen pinch-to-zoom) -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:text="Настройка HyperOS 4 (REDMI Turbo 4 Pro)"
+            android:text="Фото расписания 8м (нажми для зума)"
             android:textColor="#EDF1F7"
             android:textSize="15sp"
             android:textStyle="bold" />
 
-        <TextView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="Выдай разрешения ниже, чтобы виджет и уведомление обновлялись раз в минуту без нагрева. Ночью и в выходные всё спит."
-            android:textColor="#9AA5B8"
-            android:textSize="13sp" />
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_widget_glass"
+            android:orientation="vertical"
+            android:padding="10dp">
 
-        <Button
-            android:id="@+id/btn_perm_notif"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_btn_glass"
-            android:text="1. Разрешить уведомления"
-            android:textAllCaps="false"
-            android:textColor="#EDF1F7" />
-
-        <Button
-            android:id="@+id/btn_perm_exact"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/bg_btn_glass"
-            android:text="2. Точные будильники (1 раз/мин)"
-            android:textAllCaps="false"
-            android:textColor="#EDF1F7" />
-
-        <Button
-            android:id="@+id/btn_perm_battery"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/bg_btn_glass"
-            android:text="3. АКБ: Без ограничений"
-            android:textAllCaps="false"
-            android:textColor="#EDF1F7" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="Также включи «Автозапуск» в приложении Безопасность и добавь виджет «Уроки 8м» на рабочий стол."
-            android:textColor="#7E8AA0"
-            android:textSize="12sp" />
+            <ImageView
+                android:id="@+id/img_schedule"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:adjustViewBounds="true"
+                android:contentDescription="Фото расписания 8м"
+                android:scaleType="fitCenter"
+                android:src="@drawable/schedule_photo" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>

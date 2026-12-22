@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarDays, Clock, Moon, Settings2, Smartphone } from 'lucide-react';
+import { CalendarDays, Clock, Moon, Settings, Smartphone } from 'lucide-react';
 import {
   DEFAULT_BELLS,
   DEFAULT_PREFERENCES,
@@ -14,14 +14,23 @@ import {
 import { LiquidGlassWidgets, TIME_SCENARIOS } from './components/LiquidGlassWidgets';
 import { ScheduleWeekView } from './components/ScheduleWeekView';
 import { SettingsView } from './components/SettingsView';
-import type { BellTime, DayNumber, LessonSlot, Preferences } from './types/schedule';
+import type {
+  BellTime,
+  DateOverride,
+  DayNumber,
+  LessonSlot,
+  Preferences,
+  VacationRange,
+} from './types/schedule';
 
 type ActiveTab = 'now' | 'week' | 'widget' | 'settings';
 
 const STORAGE_KEYS = {
-  schedule: 'schedule-8m-data-v1',
-  bells: 'schedule-8m-bells-v1',
-  prefs: 'schedule-8m-prefs-v1',
+  schedule: 'schedule-8m-data-v2',
+  bells: 'schedule-8m-bells-v2',
+  prefs: 'schedule-8m-prefs-v2',
+  vacations: 'schedule-8m-vacations-v1',
+  overrides: 'schedule-8m-overrides-v1',
 };
 
 function readJson<T>(key: string, fallback: T): T {
@@ -43,6 +52,12 @@ export default function App() {
   const [bells, setBells] = useState<BellTime[]>(() =>
     readJson(STORAGE_KEYS.bells, DEFAULT_BELLS),
   );
+  const [vacations, setVacations] = useState<VacationRange[]>(() =>
+    readJson(STORAGE_KEYS.vacations, []),
+  );
+  const [overrides, setOverrides] = useState<DateOverride[]>(() =>
+    readJson(STORAGE_KEYS.overrides, []),
+  );
   const [preferences, setPreferences] = useState<Preferences>(() => ({
     ...DEFAULT_PREFERENCES,
     ...readJson<Partial<Preferences>>(STORAGE_KEYS.prefs, {}),
@@ -55,7 +70,11 @@ export default function App() {
       : 'unsupported',
   );
 
-  const liveNow = useMinuteScheduler(preferences.includeRmgThursday, scenarioId !== 'live');
+  const liveNow = useMinuteScheduler(
+    preferences.includeRmgThursday,
+    vacations,
+    scenarioId !== 'live',
+  );
 
   const activeDate = useMemo(() => {
     const scenario = TIME_SCENARIOS.find((s) => s.id === scenarioId);
@@ -66,18 +85,16 @@ export default function App() {
   }, [scenarioId, liveNow]);
 
   const snapshot = useMemo(
-    () => computeEngineSnapshot(activeDate, schedule, bells, preferences),
-    [activeDate, schedule, bells, preferences],
+    () => computeEngineSnapshot(activeDate, schedule, bells, preferences, vacations, overrides),
+    [activeDate, schedule, bells, preferences, vacations, overrides],
   );
 
-  // Sync glass opacity & eco mode onto document root
   useEffect(() => {
     const root = document.documentElement;
     root.style.setProperty('--glass-bg-opacity', String(preferences.glassOpacity));
     root.classList.toggle('eco-mode', preferences.ecoMode);
   }, [preferences.glassOpacity, preferences.ecoMode]);
 
-  // Persist locally (zero network requests)
   useEffect(() => {
     try {
       window.localStorage.setItem(STORAGE_KEYS.schedule, JSON.stringify(schedule));
@@ -96,13 +113,29 @@ export default function App() {
 
   useEffect(() => {
     try {
+      window.localStorage.setItem(STORAGE_KEYS.vacations, JSON.stringify(vacations));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [vacations]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.overrides, JSON.stringify(overrides));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [overrides]);
+
+  useEffect(() => {
+    try {
       window.localStorage.setItem(STORAGE_KEYS.prefs, JSON.stringify(preferences));
     } catch {
       // Ignore quota errors
     }
   }, [preferences]);
 
-  // Update a single silent browser notification strictly when text changes (1/min max)
+  // Silent browser notification during active windows; closed during rest/weekend/holiday
   const lastPushSignature = useRef<string>('');
   useEffect(() => {
     if (
@@ -114,19 +147,31 @@ export default function App() {
       return;
     }
 
-    const signature = `${snapshot.notificationTitle}|${snapshot.notificationBody}`;
-    if (signature === lastPushSignature.current) return;
-    lastPushSignature.current = signature;
-
-    const show = async () => {
-      const options: NotificationOptions = {
-        body: snapshot.notificationBody,
-        tag: 'schedule-8m-live',
-        silent: true,
-        icon: '/pwa-192x192.png',
-        badge: '/pwa-192x192.png',
-      };
+    const syncNotification = async () => {
       try {
+        if (!snapshot.hasNotification) {
+          lastPushSignature.current = 'OFF';
+          if ('serviceWorker' in navigator) {
+            const reg = await navigator.serviceWorker.getRegistration();
+            if (reg) {
+              const existing = await reg.getNotifications({ tag: 'schedule-8m-live' });
+              existing.forEach((n) => n.close());
+            }
+          }
+          return;
+        }
+
+        const signature = `${snapshot.notificationTitle}|${snapshot.notificationBody}`;
+        if (signature === lastPushSignature.current) return;
+        lastPushSignature.current = signature;
+
+        const options: NotificationOptions = {
+          body: snapshot.notificationBody,
+          tag: 'schedule-8m-live',
+          silent: true,
+          icon: '/pwa-192x192.png',
+          badge: '/pwa-192x192.png',
+        };
         if ('serviceWorker' in navigator) {
           const reg = await navigator.serviceWorker.getRegistration();
           if (reg) {
@@ -136,14 +181,15 @@ export default function App() {
         }
         new window.Notification(snapshot.notificationTitle, options);
       } catch {
-        // Silently ignore notification restrictions inside iframes
+        // Ignore restricted preview notification errors
       }
     };
 
-    void show();
+    void syncNotification();
   }, [
     preferences.notificationsEnabled,
     notificationPermission,
+    snapshot.hasNotification,
     snapshot.notificationTitle,
     snapshot.notificationBody,
   ]);
@@ -173,11 +219,33 @@ export default function App() {
     setSchedule((prev) => ({
       ...prev,
       [day]: (prev[day] ?? []).map((slot) =>
-        slot.index === index
-          ? { ...slot, ...patch, subgroups: undefined }
-          : slot,
+        slot.index === index ? { ...slot, ...patch, subgroups: undefined } : slot,
       ),
     }));
+  };
+
+  const handleAddVacation = (vacation: Omit<VacationRange, 'id'>) => {
+    setVacations((prev) => [
+      ...prev,
+      { ...vacation, id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}` },
+    ]);
+  };
+
+  const handleDeleteVacation = (id: string) => {
+    setVacations((prev) => prev.filter((v) => v.id !== id));
+  };
+
+  const handleAddOverride = (override: Omit<DateOverride, 'id'>) => {
+    setOverrides((prev) => [
+      ...prev.filter(
+        (item) => !(item.date === override.date && item.lessonIndex === override.lessonIndex),
+      ),
+      { ...override, id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}` },
+    ]);
+  };
+
+  const handleDeleteOverride = (id: string) => {
+    setOverrides((prev) => prev.filter((o) => o.id !== id));
   };
 
   const handleUpdateBell = (index: number, field: 'start' | 'end', value: string) => {
@@ -187,18 +255,20 @@ export default function App() {
   };
 
   const primaryLesson = snapshot.currentLesson ?? snapshot.nextLesson;
-  const isRest = snapshot.mode === 'rest';
+  const isPaused =
+    snapshot.mode === 'rest' || snapshot.mode === 'weekend' || snapshot.mode === 'holiday';
+  const pauseLabel = snapshot.pauseLabel || 'отдых';
 
   const navItems: { id: ActiveTab; label: string; icon: typeof Clock }[] = [
     { id: 'now', label: 'Сейчас', icon: Clock },
     { id: 'week', label: 'Неделя', icon: CalendarDays },
     { id: 'widget', label: 'Виджет', icon: Smartphone },
-    { id: 'settings', label: 'Настройки', icon: Settings2 },
+    { id: 'settings', label: 'Опции', icon: Settings },
   ];
 
   return (
     <div className="ambient-canvas min-h-screen text-[#EDF1F7]">
-      {/* Compact top bar */}
+      {/* Header with prominent gear button */}
       <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[#07090F]/75 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-8 px-4 sm:px-6">
           <button
@@ -210,7 +280,7 @@ export default function App() {
           </button>
 
           <nav className="hidden md:flex items-center gap-6 text-sm text-[#9AA5B8]">
-            {navItems.map((item) => (
+            {navItems.slice(0, 3).map((item) => (
               <button
                 key={item.id}
                 type="button"
@@ -226,51 +296,45 @@ export default function App() {
             ))}
           </nav>
 
+          {/* Gear icon opening settings menu (rooms, day overrides, vacations & holidays) */}
           <button
             type="button"
-            onClick={() =>
-              handleUpdatePrefs({
-                subgroup:
-                  preferences.subgroup === 'both'
-                    ? '1'
-                    : preferences.subgroup === '1'
-                      ? '2'
-                      : 'both',
-              })
-            }
-            className="min-h-[38px] whitespace-nowrap shrink-0 rounded-xl bg-white/[0.07] px-3 text-xs font-medium text-[#EDF1F7] hover:bg-white/[0.12] transition-colors tabular-nums"
+            onClick={() => setTab((prev) => (prev === 'settings' ? 'now' : 'settings'))}
+            aria-label="Открыть настройки"
+            className={`flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl transition-colors shrink-0 ${
+              tab === 'settings'
+                ? 'bg-[#7AA7FF] text-[#07090F]'
+                : 'bg-white/[0.07] text-[#EDF1F7] hover:bg-white/[0.12]'
+            }`}
           >
-            {preferences.subgroup === 'both' ? 'Обе подгр.' : `${preferences.subgroup} подгр.`}
+            <Settings className="h-[19px] w-[19px]" />
           </button>
         </div>
       </header>
 
-      {/* Main content */}
       <main className="mx-auto max-w-6xl px-4 pt-5 pb-24 sm:px-6 md:pb-12">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-          {/* Left column — active view */}
           <div className={tab === 'widget' ? 'lg:col-span-12' : 'lg:col-span-7'}>
             {tab === 'now' && (
               <div className="space-y-5">
-                {/* Focal anchor glass card */}
                 <section className="glass-surface rounded-[28px] p-5 sm:p-7">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#9AA5B8]">
                     <span>
                       {snapshot.dayShort} · {snapshot.timeText} · {snapshot.activeWindowText}
                     </span>
                     <span className="tabular-nums">
-                      {isRest ? 'обновления выкл.' : 'обновление 1 мин'}
+                      {isPaused ? 'уведомления нет' : snapshot.dayLeftText || 'обновление 1 мин'}
                     </span>
                   </div>
 
-                  {isRest ? (
+                  {isPaused ? (
                     <div className="mt-8 mb-3 flex items-end justify-between gap-4">
                       <div>
                         <h1 className="text-4xl font-semibold tracking-tight text-[#EDF1F7] sm:text-5xl">
-                          отдых
+                          {pauseLabel}
                         </h1>
                         <p className="mt-3 text-sm text-[#9AA5B8]">
-                          Фоновые обновления остановлены · следующий старт:{' '}
+                          Уведомление скрыто · следующий старт:{' '}
                           <span className="text-[#EDF1F7] font-medium">{snapshot.nextWakeText}</span>
                         </p>
                       </div>
@@ -287,32 +351,27 @@ export default function App() {
                             {primaryLesson?.subject}
                           </h1>
                           <p className="mt-2 text-sm text-[#9AA5B8]">
-                            {primaryLesson?.teacher}
+                            {primaryLesson?.teacher ? `${primaryLesson.teacher}` : ''}
                             {primaryLesson?.subgroupLabel
-                              ? ` · ${primaryLesson.subgroupLabel}`
-                              : ''}{' '}
-                            ·{' '}
+                              ? `${primaryLesson.teacher ? ' · ' : ''}${primaryLesson.subgroupLabel}`
+                              : ''}
+                            {primaryLesson?.teacher || primaryLesson?.subgroupLabel ? ' · ' : ''}
                             <span className="font-mono tabular-nums">
                               {primaryLesson?.start}–{primaryLesson?.end}
                             </span>
                           </p>
                         </div>
 
-                        <div className="text-right shrink-0">
-                          <div className="text-xs text-[#9AA5B8]">Кабинет</div>
-                          <div
-                            className={`mt-1 font-mono text-4xl font-semibold leading-none tabular-nums sm:text-5xl ${
-                              primaryLesson?.room.includes('416')
-                                ? 'text-[#E5B567]'
-                                : 'text-[#EDF1F7]'
-                            }`}
-                          >
-                            {primaryLesson?.room}
+                        {primaryLesson?.room && (
+                          <div className="text-right shrink-0">
+                            <div className="text-xs text-[#9AA5B8]">Кабинет</div>
+                            <div className="mt-1 font-mono text-4xl font-semibold leading-none tabular-nums sm:text-5xl text-[#EDF1F7]">
+                              {primaryLesson.room}
+                            </div>
                           </div>
-                        </div>
+                        )}
                       </div>
 
-                      {/* Progress track */}
                       <div className="mt-6 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
                         <div
                           className="h-full rounded-full bg-[#7AA7FF] transition-transform duration-300 origin-left"
@@ -320,12 +379,11 @@ export default function App() {
                         />
                       </div>
 
-                      {/* Next line */}
                       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
                         <span className="text-[#C8D1E0] tabular-nums">
                           {snapshot.minutesRemaining !== null
                             ? snapshot.mode === 'lesson'
-                              ? `До конца урока ${formatRemaining(snapshot.minutesRemaining)}`
+                              ? `До конца ${formatRemaining(snapshot.minutesRemaining)}`
                               : `До начала ${formatRemaining(snapshot.minutesRemaining)}`
                             : 'По расписанию'}
                         </span>
@@ -334,18 +392,15 @@ export default function App() {
                           <span className="text-[#9AA5B8] tabular-nums">
                             Далее:{' '}
                             <span className="text-[#EDF1F7]">{snapshot.nextLesson.subject}</span> ·{' '}
-                            {snapshot.nextLesson.start} · каб. {snapshot.nextLesson.room}
+                            {snapshot.nextLesson.start}
+                            {snapshot.nextLesson.room ? ` · каб. ${snapshot.nextLesson.room}` : ''}
                           </span>
                         ) : snapshot.mode === 'lesson' ? (
-                          <span className="text-[#7E8AA0]">Последний урок сегодня</span>
+                          <span className="text-[#7E8AA0]">
+                            {primaryLesson?.isExtra ? 'Доп. занятие' : 'Последний урок сегодня'}
+                          </span>
                         ) : null}
                       </div>
-
-                      {snapshot.roomChanged && snapshot.previousRoom && snapshot.nextLesson && (
-                        <div className="mt-3 text-xs font-medium text-[#E5B567] tabular-nums">
-                          Смена кабинета: {snapshot.previousRoom} → {snapshot.nextLesson.room}
-                        </div>
-                      )}
                     </>
                   )}
                 </section>
@@ -356,7 +411,7 @@ export default function App() {
                     <div className="flex items-center justify-between px-4 py-3.5 sm:px-5 border-b border-white/[0.07]">
                       <h2 className="text-sm font-semibold text-[#EDF1F7]">Уроки сегодня</h2>
                       <span className="font-mono text-xs text-[#7E8AA0] tabular-nums">
-                        {snapshot.todayLessons.length} ур.
+                        {snapshot.todayLessons.length}
                       </span>
                     </div>
 
@@ -396,26 +451,30 @@ export default function App() {
                                     далее
                                   </span>
                                 )}
+                                {lesson.isOverride && (
+                                  <span className="shrink-0 text-[11px] text-[#9AA5B8]">
+                                    замена
+                                  </span>
+                                )}
                               </div>
                               <div className="truncate text-xs text-[#7E8AA0]">
-                                {lesson.teacher}
+                                {lesson.isExtra
+                                  ? `до ${lesson.end} · пуш в 17:30`
+                                  : lesson.teacher}
                               </div>
                             </div>
                           </div>
-                          <span
-                            className={`font-mono text-sm font-semibold tabular-nums shrink-0 ${
-                              lesson.room.includes('416') ? 'text-[#E5B567]' : 'text-[#B8C2D4]'
-                            }`}
-                          >
-                            {lesson.room}
-                          </span>
+                          {lesson.room && (
+                            <span className="font-mono text-sm font-semibold tabular-nums shrink-0 text-[#B8C2D4]">
+                              {lesson.room}
+                            </span>
+                          )}
                         </div>
                       );
                     })}
                   </section>
                 )}
 
-                {/* Mobile quick scenario check inside Now tab for convenience */}
                 <div className="lg:hidden">
                   <LiquidGlassWidgets
                     snapshot={snapshot}
@@ -423,7 +482,6 @@ export default function App() {
                     onWidgetSizeChange={(size) => handleUpdatePrefs({ widgetSize: size })}
                     scenarioId={scenarioId}
                     onScenarioChange={setScenarioId}
-                    compact
                   />
                 </div>
               </div>
@@ -457,9 +515,18 @@ export default function App() {
             {tab === 'settings' && (
               <SettingsView
                 preferences={preferences}
+                schedule={schedule}
                 bells={bells}
+                vacations={vacations}
+                overrides={overrides}
                 notificationPermission={notificationPermission}
                 onUpdatePrefs={handleUpdatePrefs}
+                onUpdateSlot={handleUpdateSlot}
+                onResetSchedule={() => setSchedule(DEFAULT_SCHEDULE)}
+                onAddVacation={handleAddVacation}
+                onDeleteVacation={handleDeleteVacation}
+                onAddOverride={handleAddOverride}
+                onDeleteOverride={handleDeleteOverride}
                 onRequestNotifications={handleRequestNotifications}
                 onUpdateBell={handleUpdateBell}
                 onResetBells={() => setBells(DEFAULT_BELLS)}
@@ -467,7 +534,6 @@ export default function App() {
             )}
           </div>
 
-          {/* Right column on desktop — live widget & notification preview */}
           {tab !== 'widget' && (
             <aside className="hidden lg:block lg:col-span-5 lg:sticky lg:top-20">
               <LiquidGlassWidgets
@@ -482,7 +548,6 @@ export default function App() {
         </div>
       </main>
 
-      {/* Mobile bottom thumb-zone navigation (under 15% height cap) */}
       <nav
         aria-label="Навигация"
         className="fixed bottom-0 left-0 right-0 z-40 border-t border-white/[0.08] bg-[#07090F]/88 backdrop-blur-md pb-safe md:hidden"

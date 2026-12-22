@@ -1,11 +1,21 @@
 import { useEffect, useState } from 'react';
-import { ACTIVE_START_MIN, getActiveEndMinute } from '../lib/scheduleEngine';
+import {
+  findHolidayForDate,
+  formatDateKey,
+  getActiveWindowsForDay,
+  isMinuteInWindows,
+} from '../lib/scheduleEngine';
+import type { VacationRange } from '../types/schedule';
 
 /**
  * Battery-optimized clock aligned strictly to the :00 second boundary.
- * Sleeps when tab is hidden or outside active Mon–Fri lesson window.
+ * Sleeps when tab is hidden, on holidays/weekends, and outside Mon–Fri active windows.
  */
-export function useMinuteScheduler(includeRmgThursday: boolean, paused: boolean): Date {
+export function useMinuteScheduler(
+  includeRmgThursday: boolean,
+  vacations: VacationRange[],
+  paused: boolean,
+): Date {
   const [now, setNow] = useState<Date>(() => new Date());
 
   useEffect(() => {
@@ -29,27 +39,23 @@ export function useMinuteScheduler(includeRmgThursday: boolean, paused: boolean)
 
       const day = current.getDay();
       const minutes = current.getHours() * 60 + current.getMinutes();
-      const isWeekday = day >= 1 && day <= 5;
-      const activeEnd = getActiveEndMinute(day, includeRmgThursday);
+      const isHoliday = Boolean(findHolidayForDate(formatDateKey(current), vacations));
+      const windows = isHoliday ? [] : getActiveWindowsForDay(day, includeRmgThursday);
 
-      // Compute exact ms until next minute boundary (:00.05)
       let delayMs = (60 - current.getSeconds()) * 1000 - current.getMilliseconds() + 50;
       if (delayMs < 500) delayMs += 60_000;
 
-      // During off-hours / weekends, avoid waking every minute — sleep up to 15 min chunks
-      const isResting = !isWeekday || minutes < ACTIVE_START_MIN || minutes >= activeEnd;
-      if (isResting) {
-        delayMs = Math.max(delayMs, 5 * 60_000);
-        // Wake right at 08:00 if we are on a weekday morning
-        if (isWeekday && minutes < ACTIVE_START_MIN) {
-          const msToEight =
-            (ACTIVE_START_MIN - minutes) * 60_000 -
+      if (!isMinuteInWindows(minutes, windows)) {
+        const upcomingToday = windows.find((w) => w.startMin > minutes);
+        if (upcomingToday) {
+          const msToNextWindow =
+            (upcomingToday.startMin - minutes) * 60_000 -
             current.getSeconds() * 1000 -
             current.getMilliseconds() +
             100;
-          if (msToEight > 500) {
-            delayMs = Math.min(msToEight, 15 * 60_000);
-          }
+          delayMs = Math.max(delayMs, Math.min(msToNextWindow, 15 * 60_000));
+        } else {
+          delayMs = Math.max(delayMs, 15 * 60_000);
         }
       }
 
@@ -71,7 +77,7 @@ export function useMinuteScheduler(includeRmgThursday: boolean, paused: boolean)
       clearTimer();
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [includeRmgThursday, paused]);
+  }, [includeRmgThursday, vacations, paused]);
 
   return now;
 }

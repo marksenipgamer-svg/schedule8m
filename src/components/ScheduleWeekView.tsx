@@ -1,7 +1,11 @@
 import { useState } from 'react';
 import { Pencil, RotateCcw, Check, X } from 'lucide-react';
 import { DAY_NAMES } from '../data/defaultSchedule';
-import { resolveLessonForSubgroup } from '../lib/scheduleEngine';
+import {
+  formatActiveWindowsText,
+  getActiveWindowsForDay,
+  resolveLessonForSubgroup,
+} from '../lib/scheduleEngine';
 import type { BellTime, DayNumber, LessonSlot, SubgroupMode } from '../types/schedule';
 
 interface ScheduleWeekViewProps {
@@ -11,7 +15,11 @@ interface ScheduleWeekViewProps {
   includeRmgThursday: boolean;
   todayDayOfWeek: number;
   currentLessonIndex: number | null;
-  onUpdateSlot: (day: DayNumber, index: number, patch: Partial<Pick<LessonSlot, 'subject' | 'room' | 'teacher'>>) => void;
+  onUpdateSlot: (
+    day: DayNumber,
+    index: number,
+    patch: Partial<Pick<LessonSlot, 'subject' | 'room' | 'teacher'>>,
+  ) => void;
   onResetSchedule: () => void;
 }
 
@@ -38,7 +46,15 @@ export function ScheduleWeekView({
   const rawSlots = (schedule[selectedDay] ?? [])
     .filter((slot) => !(selectedDay === 4 && !includeRmgThursday && slot.index === 8))
     .slice()
-    .sort((a, b) => a.index - b.index);
+    .sort((a, b) => {
+      const ra = resolveLessonForSubgroup(a, bells, subgroup);
+      const rb = resolveLessonForSubgroup(b, bells, subgroup);
+      return ra.startMin - rb.startMin;
+    });
+
+  const activeText = formatActiveWindowsText(
+    getActiveWindowsForDay(selectedDay, includeRmgThursday),
+  );
 
   const startEdit = (slot: LessonSlot) => {
     setEditingIndex(slot.index);
@@ -50,7 +66,7 @@ export function ScheduleWeekView({
   const saveEdit = (index: number) => {
     onUpdateSlot(selectedDay, index, {
       subject: draftSubject.trim() || 'Урок',
-      room: draftRoom.trim() || '310',
+      room: draftRoom.trim(),
       teacher: draftTeacher.trim(),
     });
     setEditingIndex(null);
@@ -62,7 +78,7 @@ export function ScheduleWeekView({
         <div>
           <h2 className="text-lg font-semibold text-[#EDF1F7]">Неделя · 8м</h2>
           <p className="mt-0.5 text-xs text-[#9AA5B8]">
-            {DAY_NAMES[selectedDay].full} · {selectedDay === 4 && includeRmgThursday ? 'до 16:20 (с РМГ)' : 'до 15:30'}
+            {DAY_NAMES[selectedDay].full} · уведомления {activeText}
           </p>
         </div>
         <button
@@ -102,7 +118,7 @@ export function ScheduleWeekView({
         })}
       </div>
 
-      {/* Lesson rows — single glass container with hairline dividers */}
+      {/* Lesson rows */}
       <div className="glass-surface overflow-hidden rounded-3xl">
         {rawSlots.map((slot, idx) => {
           const resolved = resolveLessonForSubgroup(slot, bells, subgroup);
@@ -130,7 +146,7 @@ export function ScheduleWeekView({
                       type="text"
                       value={draftRoom}
                       onChange={(e) => setDraftRoom(e.target.value)}
-                      placeholder="Каб."
+                      placeholder="Кабинет"
                       className="min-h-[44px] rounded-xl border border-white/[0.14] bg-[#0B0F1A] px-3 font-mono text-sm text-white placeholder:text-[#717D93] focus:border-[#7AA7FF] focus:outline-none"
                     />
                   </div>
@@ -182,24 +198,23 @@ export function ScheduleWeekView({
                         )}
                       </div>
                       <div className="mt-0.5 truncate text-xs text-[#9AA5B8]">
-                        {resolved.index} урок · {resolved.teacher}
+                        {resolved.isExtra ? 'доп. · пуш в 17:30' : `${resolved.index} урок`}
+                        {resolved.teacher ? ` · ${resolved.teacher}` : ''}
                         {resolved.subgroupLabel ? ` · ${resolved.subgroupLabel}` : ''}
                       </div>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <span
-                      className={`font-mono text-sm font-semibold tabular-nums ${
-                        resolved.room.includes('416') ? 'text-[#E5B567]' : 'text-[#C8D1E0]'
-                      }`}
-                    >
-                      {resolved.room}
-                    </span>
+                    {resolved.room && (
+                      <span className="font-mono text-sm font-semibold tabular-nums text-[#C8D1E0]">
+                        {resolved.room}
+                      </span>
+                    )}
                     <button
                       type="button"
                       onClick={() => startEdit(slot)}
-                      aria-label={`Изменить ${slot.index}-й урок`}
+                      aria-label={`Изменить ${resolved.subject}`}
                       className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#7E8AA0] hover:bg-white/[0.06] hover:text-white transition-colors"
                     >
                       <Pencil className="h-4 w-4" />

@@ -1,4 +1,4 @@
-import { Bell, Clock, Moon } from 'lucide-react';
+import { Bell, BellOff, Clock, Moon } from 'lucide-react';
 import { formatRemaining } from '../lib/scheduleEngine';
 import type { EngineSnapshot, WidgetSize } from '../types/schedule';
 
@@ -11,11 +11,13 @@ export interface TimeScenario {
 
 export const TIME_SCENARIOS: TimeScenario[] = [
   { id: 'live', label: 'Сейчас' },
-  { id: 'mon-lesson', label: 'Пн 08:45', dayOfWeek: 1, time: '08:45' },
+  { id: 'mon-gap', label: 'Пн 16:30', dayOfWeek: 1, time: '16:30' },
+  { id: 'mon-push', label: 'Пн 17:30', dayOfWeek: 1, time: '17:30' },
+  { id: 'mon-extra', label: 'Пн 18:10', dayOfWeek: 1, time: '18:10' },
   { id: 'wed-room', label: 'Ср 12:35', dayOfWeek: 3, time: '12:35' },
-  { id: 'thu-rmg', label: 'Чт 15:45 РМГ', dayOfWeek: 4, time: '15:45' },
-  { id: 'fri-rest', label: 'Пт 16:00', dayOfWeek: 5, time: '16:00' },
-  { id: 'sat-rest', label: 'Сб 12:00', dayOfWeek: 6, time: '12:00' },
+  { id: 'wed-extra', label: 'Ср 17:50', dayOfWeek: 3, time: '17:50' },
+  { id: 'thu-rmg', label: 'Чт 15:45', dayOfWeek: 4, time: '15:45' },
+  { id: 'sat-off', label: 'Сб 12:00', dayOfWeek: 6, time: '12:00' },
 ];
 
 interface LiquidGlassWidgetsProps {
@@ -24,7 +26,6 @@ interface LiquidGlassWidgetsProps {
   onWidgetSizeChange: (size: WidgetSize) => void;
   scenarioId: string;
   onScenarioChange: (id: string) => void;
-  compact?: boolean;
 }
 
 export function LiquidGlassWidgets({
@@ -33,19 +34,19 @@ export function LiquidGlassWidgets({
   onWidgetSizeChange,
   scenarioId,
   onScenarioChange,
-  compact = false,
 }: LiquidGlassWidgetsProps) {
   const activeLesson = snapshot.currentLesson ?? snapshot.nextLesson;
-  const isRest = snapshot.mode === 'rest';
+  const isPaused =
+    snapshot.mode === 'rest' || snapshot.mode === 'weekend' || snapshot.mode === 'holiday';
+  const pauseLabel = snapshot.pauseLabel || 'отдых';
 
   return (
     <div className="space-y-5">
-      {/* Header & widget size switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-[#EDF1F7]">Виджет и уведомление</h2>
           <p className="mt-0.5 text-xs text-[#9AA5B8]">
-            {snapshot.dayShort} · {snapshot.timeText} · окно {snapshot.activeWindowText}
+            {snapshot.dayShort} · {snapshot.timeText} · {snapshot.activeWindowText}
           </p>
         </div>
 
@@ -67,7 +68,7 @@ export function LiquidGlassWidgets({
         </div>
       </div>
 
-      {/* Android home screen widget preview */}
+      {/* Home screen widget preview */}
       <div className="rounded-3xl p-4 sm:p-5 bg-gradient-to-br from-[#0F1729] via-[#0B0F1A] to-[#080B12] border border-white/[0.08]">
         <div className="mb-3 flex items-center justify-between text-[11px] text-[#7E8AA0]">
           <span>Рабочий стол · HyperOS</span>
@@ -75,11 +76,13 @@ export function LiquidGlassWidgets({
         </div>
 
         {widgetSize === '2x1' && (
-          <div className="glass-surface mx-auto max-w-[210px] rounded-[22px] p-3.5">
-            {isRest ? (
+          <div className="glass-surface mx-auto max-w-[220px] rounded-[22px] p-3.5">
+            {isPaused ? (
               <div className="flex items-center justify-between">
-                <div>
-                  <div className="text-lg font-semibold leading-tight text-[#EDF1F7]">отдых</div>
+                <div className="min-w-0">
+                  <div className="truncate text-lg font-semibold leading-tight text-[#EDF1F7]">
+                    {pauseLabel}
+                  </div>
                   <div className="mt-1 text-[11px] text-[#9AA5B8]">{snapshot.nextWakeText}</div>
                 </div>
                 <Moon className="h-5 w-5 text-[#7AA7FF]/80 shrink-0" />
@@ -90,17 +93,19 @@ export function LiquidGlassWidgets({
                   <span className="truncate text-sm font-semibold text-[#EDF1F7]">
                     {activeLesson?.subject}
                   </span>
-                  <span className="font-mono text-sm font-semibold text-[#7AA7FF] tabular-nums shrink-0">
-                    {activeLesson?.room}
-                  </span>
+                  {activeLesson?.room && (
+                    <span className="font-mono text-sm font-semibold text-[#7AA7FF] tabular-nums shrink-0">
+                      {activeLesson.room}
+                    </span>
+                  )}
                 </div>
                 <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#9AA5B8] tabular-nums">
-                  <span>{snapshot.mode === 'lesson' ? 'Сейчас' : 'Далее'}</span>
                   <span>
                     {snapshot.minutesRemaining !== null
                       ? formatRemaining(snapshot.minutesRemaining)
                       : activeLesson?.start}
                   </span>
+                  <span className="truncate ml-2">{snapshot.dayLeftText}</span>
                 </div>
               </div>
             )}
@@ -109,14 +114,14 @@ export function LiquidGlassWidgets({
 
         {widgetSize === '4x1' && (
           <div className="glass-surface rounded-[22px] px-4 py-3.5">
-            {isRest ? (
+            {isPaused ? (
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <Moon className="h-5 w-5 text-[#7AA7FF]/80 shrink-0" />
                   <div className="min-w-0">
-                    <div className="text-sm font-semibold text-[#EDF1F7]">отдых</div>
+                    <div className="truncate text-sm font-semibold text-[#EDF1F7]">{pauseLabel}</div>
                     <div className="truncate text-xs text-[#9AA5B8]">
-                      Обновления на паузе · {snapshot.nextWakeText}
+                      Уведомления нет · {snapshot.nextWakeText}
                     </div>
                   </div>
                 </div>
@@ -125,20 +130,20 @@ export function LiquidGlassWidgets({
             ) : (
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="text-[11px] text-[#9AA5B8] tabular-nums">
-                    {snapshot.statusText} · до конца{' '}
-                    {snapshot.minutesRemaining !== null
-                      ? formatRemaining(snapshot.minutesRemaining)
-                      : '—'}
+                  <div className="truncate text-[11px] text-[#9AA5B8] tabular-nums">
+                    {snapshot.statusText}
+                    {snapshot.dayLeftText ? ` · ${snapshot.dayLeftText}` : ''}
                   </div>
                   <div className="mt-0.5 truncate text-base font-semibold text-[#EDF1F7]">
                     {activeLesson?.subject}
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <div className="font-mono text-lg font-semibold leading-none text-[#7AA7FF] tabular-nums">
-                    {activeLesson?.room}
-                  </div>
+                  {activeLesson?.room ? (
+                    <div className="font-mono text-lg font-semibold leading-none text-[#7AA7FF] tabular-nums">
+                      {activeLesson.room}
+                    </div>
+                  ) : null}
                   <div className="mt-1 font-mono text-[11px] text-[#9AA5B8] tabular-nums">
                     {activeLesson?.start}
                   </div>
@@ -151,18 +156,20 @@ export function LiquidGlassWidgets({
         {widgetSize === '4x2' && (
           <div className="glass-surface rounded-[26px] p-4 space-y-3">
             <div className="flex items-center justify-between gap-2 text-xs text-[#9AA5B8]">
-              <span>8м · {isRest ? 'пауза' : snapshot.statusText}</span>
+              <span>8м · {isPaused ? pauseLabel : snapshot.statusText}</span>
               <span className="font-mono tabular-nums">
-                {isRest ? snapshot.nextWakeText : `${snapshot.activeWindowText}`}
+                {isPaused ? snapshot.nextWakeText : snapshot.dayLeftText || snapshot.activeWindowText}
               </span>
             </div>
 
-            {isRest ? (
+            {isPaused ? (
               <div className="py-2 flex items-center justify-between gap-3">
                 <div>
-                  <div className="text-2xl font-semibold tracking-tight text-[#EDF1F7]">отдых</div>
+                  <div className="text-2xl font-semibold tracking-tight text-[#EDF1F7]">
+                    {pauseLabel}
+                  </div>
                   <div className="mt-1 text-xs text-[#9AA5B8]">
-                    Фоновые обновления остановлены для экономии АКБ
+                    Уведомления нет · старт {snapshot.nextWakeText}
                   </div>
                 </div>
                 <Moon className="h-7 w-7 text-[#7AA7FF]/75 shrink-0" />
@@ -175,21 +182,22 @@ export function LiquidGlassWidgets({
                       {activeLesson?.subject}
                     </div>
                     <div className="mt-0.5 truncate text-xs text-[#9AA5B8]">
-                      {activeLesson?.teacher} ·{' '}
+                      {activeLesson?.teacher ? `${activeLesson.teacher} · ` : ''}
                       <span className="font-mono tabular-nums">
                         {activeLesson?.start}–{activeLesson?.end}
                       </span>
                     </div>
                   </div>
-                  <div className="text-right shrink-0">
-                    <div className="text-[11px] text-[#9AA5B8]">Кабинет</div>
-                    <div className="font-mono text-2xl font-semibold leading-none text-[#7AA7FF] tabular-nums">
-                      {activeLesson?.room}
+                  {activeLesson?.room && (
+                    <div className="text-right shrink-0">
+                      <div className="text-[11px] text-[#9AA5B8]">Кабинет</div>
+                      <div className="font-mono text-2xl font-semibold leading-none text-[#7AA7FF] tabular-nums">
+                        {activeLesson.room}
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
 
-                {/* Progress hairline */}
                 <div className="h-1 w-full overflow-hidden rounded-full bg-white/[0.08]">
                   <div
                     className="h-full rounded-full bg-[#7AA7FF] transition-transform duration-300 origin-left"
@@ -206,14 +214,13 @@ export function LiquidGlassWidgets({
                   </span>
                   {snapshot.mode === 'lesson' && snapshot.nextLesson ? (
                     <span className="truncate text-[#C8D1E0] tabular-nums">
-                      Далее: {snapshot.nextLesson.subject} · {snapshot.nextLesson.room}
-                    </span>
-                  ) : snapshot.roomChanged && snapshot.previousRoom && snapshot.nextLesson ? (
-                    <span className="text-[#E5B567] tabular-nums">
-                      Смена: {snapshot.previousRoom} → {snapshot.nextLesson.room}
+                      Далее: {snapshot.nextLesson.subject}
+                      {snapshot.nextLesson.room ? ` · ${snapshot.nextLesson.room}` : ''}
                     </span>
                   ) : (
-                    <span className="text-[#7E8AA0]">Последний урок</span>
+                    <span className="text-[#7E8AA0]">
+                      {activeLesson?.isExtra ? 'Доп. занятие' : snapshot.dayLeftText || 'Последний урок'}
+                    </span>
                   )}
                 </div>
               </>
@@ -222,35 +229,47 @@ export function LiquidGlassWidgets({
         )}
       </div>
 
-      {/* Persistent notification preview */}
-      <div className="glass-surface rounded-2xl p-4">
-        <div className="flex items-start gap-3">
-          <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#7AA7FF]/15 text-[#7AA7FF]">
-            {isRest ? <Moon className="h-4 w-4" /> : <Bell className="h-4 w-4" />}
+      {/* Transparent liquid-glass notification preview */}
+      <div className="rounded-2xl p-3 bg-gradient-to-br from-[#121A2C]/60 to-[#090D16]/70 border border-white/[0.07]">
+        {snapshot.hasNotification ? (
+          <div className="glass-surface rounded-[20px] p-3.5 flex items-start gap-3">
+            <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.08] text-[#7AA7FF]">
+              <Bell className="h-4 w-4" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-[11px] text-[#9AA5B8]">Жидкое стекло · 8м</span>
+                <span className="font-mono text-[11px] text-[#7E8AA0] tabular-nums shrink-0">
+                  {snapshot.timeText}
+                </span>
+              </div>
+              <div className="mt-0.5 truncate text-sm font-semibold text-[#EDF1F7]">
+                {snapshot.notificationTitle}
+              </div>
+              <div className="mt-0.5 text-xs text-[#9AA5B8] leading-relaxed">
+                {snapshot.notificationBody}
+              </div>
+            </div>
           </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="text-xs text-[#9AA5B8]">
-                Постоянное уведомление · 8м
-              </span>
-              <span className="font-mono text-[11px] text-[#7E8AA0] tabular-nums shrink-0">
-                {snapshot.timeText}
-              </span>
+        ) : (
+          <div className="flex items-center gap-3 px-1 py-1 text-[#9AA5B8]">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] text-[#7E8AA0]">
+              <BellOff className="h-4 w-4" />
             </div>
-            <div className="mt-1 truncate text-sm font-semibold text-[#EDF1F7]">
-              {snapshot.notificationTitle}
-            </div>
-            <div className="mt-0.5 text-xs text-[#9AA5B8] leading-relaxed">
-              {snapshot.notificationBody}
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-medium text-[#C8D1E0]">Уведомления нет</div>
+              <div className="mt-0.5 text-xs text-[#7E8AA0]">
+                На виджете «{pauseLabel}» · следующее: {snapshot.nextWakeText}
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
 
-      {/* Scenario switcher for instant testing */}
+      {/* Scenario switcher */}
       <div>
         <div className="mb-2 text-xs text-[#9AA5B8]">Проверка времени</div>
-        <div className={`flex flex-wrap gap-1.5 ${compact ? '' : ''}`}>
+        <div className="flex flex-wrap gap-1.5">
           {TIME_SCENARIOS.map((item) => (
             <button
               key={item.id}

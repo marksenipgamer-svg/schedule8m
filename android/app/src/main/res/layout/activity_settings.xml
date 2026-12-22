@@ -1,0 +1,325 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#07090F">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <!-- Header -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/btn_back_settings"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_btn_glass"
+                android:contentDescription="Назад"
+                android:src="@android:drawable/ic_media_previous"
+                android:tint="#EDF1F7" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:text="Настройки 8м"
+                android:textColor="#EDF1F7"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- 1. Vacations and holidays -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:background="@drawable/bg_widget_glass"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Каникулы и праздники"
+                android:textColor="#EDF1F7"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btn_vac_start"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_btn_glass"
+                    android:text="С даты"
+                    android:textAllCaps="false"
+                    android:textColor="#EDF1F7"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/btn_vac_end"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_btn_glass"
+                    android:text="По дату"
+                    android:textAllCaps="false"
+                    android:textColor="#EDF1F7"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <EditText
+                android:id="@+id/input_vac_label"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_btn_glass"
+                android:hint="Каникулы или Праздник"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="Каникулы"
+                android:textColor="#EDF1F7"
+                android:textColorHint="#717D93"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btn_add_vac"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_btn_accent"
+                android:text="Добавить период"
+                android:textAllCaps="false"
+                android:textColor="#07090F"
+                android:textSize="13sp" />
+
+            <LinearLayout
+                android:id="@+id/list_vacations"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="vertical" />
+        </LinearLayout>
+
+        <!-- 2. One-day override -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_widget_glass"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Замена на конкретную дату"
+                android:textColor="#EDF1F7"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btn_ovr_date"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_btn_glass"
+                android:text="Выбрать дату"
+                android:textAllCaps="false"
+                android:textColor="#EDF1F7"
+                android:textSize="13sp" />
+
+            <Spinner
+                android:id="@+id/spinner_ovr_lesson"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_btn_glass" />
+
+            <CheckBox
+                android:id="@+id/check_ovr_cancel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Отменить этот урок"
+                android:textColor="#C8D1E0"
+                android:textSize="13sp" />
+
+            <EditText
+                android:id="@+id/input_ovr_subject"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_btn_glass"
+                android:hint="Новый предмет (необяз.)"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:textColor="#EDF1F7"
+                android:textColorHint="#717D93"
+                android:textSize="13sp" />
+
+            <EditText
+                android:id="@+id/input_ovr_room"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_btn_glass"
+                android:hint="Кабинет"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:textColor="#EDF1F7"
+                android:textColorHint="#717D93"
+                android:textSize="13sp" />
+
+            <EditText
+                android:id="@+id/input_ovr_teacher"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_btn_glass"
+                android:hint="Учитель (необяз.)"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:textColor="#EDF1F7"
+                android:textColorHint="#717D93"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btn_add_ovr"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_btn_accent"
+                android:text="Сохранить замену"
+                android:textAllCaps="false"
+                android:textColor="#07090F"
+                android:textSize="13sp" />
+
+            <LinearLayout
+                android:id="@+id/list_overrides"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="vertical" />
+        </LinearLayout>
+
+        <!-- 3. Permanent weekday edit -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="20dp"
+            android:background="@drawable/bg_widget_glass"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Кабинеты и уроки по дням недели"
+                android:textColor="#EDF1F7"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <Spinner
+                android:id="@+id/spinner_edit_day"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_btn_glass" />
+
+            <Spinner
+                android:id="@+id/spinner_edit_lesson"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_btn_glass" />
+
+            <EditText
+                android:id="@+id/input_edit_subject"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_btn_glass"
+                android:hint="Предмет (необяз.)"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:textColor="#EDF1F7"
+                android:textColorHint="#717D93"
+                android:textSize="13sp" />
+
+            <EditText
+                android:id="@+id/input_edit_room"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_btn_glass"
+                android:hint="Кабинет"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:textColor="#EDF1F7"
+                android:textColorHint="#717D93"
+                android:textSize="13sp" />
+
+            <EditText
+                android:id="@+id/input_edit_teacher"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_btn_glass"
+                android:hint="Учитель (необяз.)"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:textColor="#EDF1F7"
+                android:textColorHint="#717D93"
+                android:textSize="13sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btn_save_weekday"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_btn_accent"
+                    android:text="Сохранить"
+                    android:textAllCaps="false"
+                    android:textColor="#07090F"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/btn_reset_weekday"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_btn_glass"
+                    android:text="Сбросить"
+                    android:textAllCaps="false"
+                    android:textColor="#EDF1F7"
+                    android:textSize="13sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>
